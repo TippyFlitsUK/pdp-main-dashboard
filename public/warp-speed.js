@@ -82,7 +82,7 @@ function loadWarpSpeed() {
   html += 'Warp Speed scores exclude Dealbot infrastructure errors outside SP control. Calibration/Mainnet tabs show raw data.'
   html += '</div>'
 
-  html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:14px">'
+  html += '<div class="warp-about-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:14px">'
 
   // Excluded
   html += '<div>'

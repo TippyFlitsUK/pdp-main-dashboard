@@ -324,42 +324,6 @@ app.get("/api/weekly-scores", async (req, res) => {
   }
 })
 
-// GET /api/weekly-errors — weekly error/warn counts from SP logs (pdp-warp-speed)
-app.get("/api/weekly-errors", async (req, res) => {
-  const cacheKey = `weekly-errors`
-  const cached = getCached(req, cacheKey)
-  if (cached) return res.json(cached)
-
-  try {
-    const sql = `
-      SELECT
-        toStartOfWeek(dt, 1) AS period,
-        count(*) AS errors
-      FROM (
-        SELECT ${COMMON_COLS} FROM ${RECENT_TABLE}
-        WHERE dt > now() - INTERVAL 4032 HOUR
-          AND JSONExtract(raw, 'level', 'Nullable(String)') IN ('error', 'warn')
-          ${SUPPRESS_FILTER}
-        UNION ALL
-        SELECT ${COMMON_COLS} FROM ${HISTORICAL_TABLE}
-        WHERE _row_type = 1
-          AND dt > now() - INTERVAL 4032 HOUR
-          AND JSONExtract(raw, 'level', 'Nullable(String)') IN ('error', 'warn')
-          ${SUPPRESS_FILTER}
-      )
-      GROUP BY period
-      ORDER BY period
-      FORMAT JSONEachRow`
-
-    const rows = await queryBetterStack(sql)
-    cache.set(cacheKey, rows, BS_TTL)
-    res.json(rows)
-  } catch (err) {
-    console.error("weekly-errors error:", err.message)
-    res.status(500).json({ error: err.message })
-  }
-})
-
 // GET /api/top-errors — top error messages from SP logs, grouped by normalized pattern
 app.get("/api/top-errors", async (req, res) => {
   const cacheKey = `top-errors`
