@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>PDP Dashboard</title>
+  <link rel="stylesheet" href="style.css?v=12">
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1><a href="/" style="color:inherit;text-decoration:none">PDP <span>Dashboard</span></a></h1>
+      <span class="subtitle">Filecoin Onchain Cloud</span>
+    </div>
+    <div class="header-right">
+      <div class="tab-switcher">
+        <button class="tab-btn active" data-tab="mainnet">Mainnet</button>
+        <button class="tab-btn" data-tab="calibration">Calibnet</button>
+        <button class="tab-btn" data-tab="warp-speed">Warp Speed</button>
+        <button class="tab-btn" data-tab="sync">Sync</button>
+      </div>
+      <span id="last-updated"></span>
+      <button id="refresh-btn">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Network Metrics Section (Mainnet / Calibnet) -->
+    <section id="section-network">
+      <div id="network-content">
+        <div class="loading">Loading metrics</div>
+      </div>
+    </section>
+
+    <!-- Warp Speed Section -->
+    <section id="section-warp-speed" style="display:none">
+      <div id="warp-speed-content"></div>
+    </section>
+
+    <!-- Sync Section -->
+    <section id="section-sync" style="display:none">
+      <div id="sync-content">
+        <div class="loading">Checking data sources</div>
+      </div>
+    </section>
+
+    <!-- SP Detail Section -->
+    <section id="section-detail" style="display:none">
+      <div class="detail-nav">
+        <button id="back-btn" class="back-btn">&larr; Back</button>
+        <h2 id="detail-title"></h2>
+      </div>
+      <div id="sp-detail-content">
+        <div class="loading">Loading provider details</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js?v=12"></script>
+  <script src="network.js?v=12"></script>
+  <script src="warp-speed.js?v=12"></script>
+  <script src="sync.js?v=12"></script>
+</body>
+</html>
