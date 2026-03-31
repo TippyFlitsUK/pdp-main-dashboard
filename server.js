@@ -27,7 +27,7 @@ app.use(express.static(path.join(__dirname, "public")))
 
 function bulkDeltaSql(metricName, checkType, checkTypeFilter, hours, metricsTable, networkFilter, groupByDay) {
   const ctFilter = checkTypeFilter
-    ? `AND JSONExtract(tags, 'checkType', 'Nullable(String)') = '${checkTypeFilter}'`
+    ? `AND tags['checkType'] = '${checkTypeFilter}'`
     : ""
   const dayBucket = groupByDay === "day"
     ? "toDate(dt) AS period"
@@ -39,14 +39,14 @@ function bulkDeltaSql(metricName, checkType, checkTypeFilter, hours, metricsTabl
     return `
       WITH raw AS (
         SELECT toStartOfFiveMinutes(dt) AS time, ${dayBucket},
-          JSONExtract(tags, 'providerId', 'Nullable(String)') AS providerId,
-          if(startsWith(JSONExtract(tags, 'value', 'Nullable(String)'), 'failure'), 'failure',
-            JSONExtract(tags, 'value', 'Nullable(String)')) AS status,
+          tags['providerId'] AS providerId,
+          if(startsWith(tags['value'], 'failure'), 'failure',
+            tags['value']) AS status,
           avgMerge(value_avg) AS inner_value
         FROM ${metricsTable}
         WHERE name = '${metricName}'
           AND dt > now() - INTERVAL ${hours} HOUR
-          AND JSONExtract(tags, 'value', 'Nullable(String)') != 'pending'
+          AND tags['value'] != 'pending'
           ${networkFilter}
           ${ctFilter}
         GROUP BY time, period, providerId, status, series_id
@@ -74,14 +74,14 @@ function bulkDeltaSql(metricName, checkType, checkTypeFilter, hours, metricsTabl
   return `
     WITH raw AS (
       SELECT toStartOfFiveMinutes(dt) AS time,
-        JSONExtract(tags, 'providerId', 'Nullable(String)') AS providerId,
-        if(startsWith(JSONExtract(tags, 'value', 'Nullable(String)'), 'failure'), 'failure',
-          JSONExtract(tags, 'value', 'Nullable(String)')) AS status,
+        tags['providerId'] AS providerId,
+        if(startsWith(tags['value'], 'failure'), 'failure',
+          tags['value']) AS status,
         avgMerge(value_avg) AS inner_value
       FROM ${metricsTable}
       WHERE name = '${metricName}'
         AND dt > now() - INTERVAL ${hours} HOUR
-        AND JSONExtract(tags, 'value', 'Nullable(String)') != 'pending'
+        AND tags['value'] != 'pending'
         ${networkFilter}
         ${ctFilter}
       GROUP BY time, providerId, status, series_id
@@ -117,21 +117,20 @@ async function load72hData(network, refresh) {
 
   const DEALBOT_METRICS = getDealbotMetrics(network)
   const networkFilter = network === "mainnet"
-    ? "AND JSONExtract(tags, 'network', 'Nullable(String)') = 'mainnet'" : ""
+    ? "AND tags['network'] = 'mainnet'" : ""
 
   const [storageRows, retrievalRows, statusRows, providers] = await Promise.all([
     queryDealbot(bulkDeltaSql("dataStorageStatus", "dataStorage", null, 72, DEALBOT_METRICS, networkFilter, null)),
     queryDealbot(bulkDeltaSql("retrievalStatus", "retrieval", "retrieval", 72, DEALBOT_METRICS, networkFilter, null)),
     queryDealbot(`
       SELECT
-        JSONExtract(tags, 'providerId', 'Nullable(String)') AS providerId,
-        argMax(JSONExtract(tags, 'providerStatus', 'Nullable(String)'), dt) AS providerStatus
+        tags['providerId'] AS providerId,
+        argMax(tags['providerStatus'], dt) AS providerStatus
       FROM ${DEALBOT_METRICS}
       WHERE name = 'dataStorageStatus'
         AND dt > now() - INTERVAL 1 DAY
-        AND JSONExtract(tags, 'providerId', 'Nullable(String)') IS NOT NULL
-        AND JSONExtract(tags, 'providerName', 'Nullable(String)') IS NOT NULL
-        AND JSONExtract(tags, 'providerName', 'Nullable(String)') != ''
+        AND tags['providerId'] != ''
+        AND tags['providerName'] != ''
         ${networkFilter}
       GROUP BY providerId
       FORMAT JSONEachRow`),
@@ -230,7 +229,7 @@ app.get("/api/daily-scores", async (req, res) => {
 
   const DEALBOT_METRICS = getDealbotMetrics(network)
   const networkFilter = network === "mainnet"
-    ? "AND JSONExtract(tags, 'network', 'Nullable(String)') = 'mainnet'" : ""
+    ? "AND tags['network'] = 'mainnet'" : ""
 
   try {
     const [storageRows, retrievalRows] = await Promise.all([
@@ -281,7 +280,7 @@ app.get("/api/weekly-scores", async (req, res) => {
 
   const DEALBOT_METRICS = getDealbotMetrics(network)
   const networkFilter = network === "mainnet"
-    ? "AND JSONExtract(tags, 'network', 'Nullable(String)') = 'mainnet'" : ""
+    ? "AND tags['network'] = 'mainnet'" : ""
   const hours = 12 * 7 * 24
 
   try {
